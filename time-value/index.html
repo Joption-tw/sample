@@ -4,113 +4,131 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>歷史時間價值比對</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="https://www.joption.com.tw/images/site/logo.png">
+  <meta name="theme-color" content="#ffc62e">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Noto+Sans+TC:wght@900&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
   <style>
+    /* 跟官網、富台指轉換器同一套樣式（金幣黃、米色底、粗黑框）。週三＝紅，週五＝綠 */
+    :root {
+      --coin: #ffc62e; --sky: #cff3fb; --indigo: #3a35c4; --indigo-deep: #241f86;
+      --ink: #17142b; --muted: #5c5870; --paper: #fffcf5; --line: #e7dfd0; --up: #d9321f; --down: #0a7f4d;
+      --wed1: #d9321f; --wed2: #e2604f; --wed3: #c9503f; --fri1: #0a7f4d; --fri2: #2f9f6e; --fri3: #2c8f63;
+      --edge: 2.5px solid var(--ink); --pop: 4px 4px 0 var(--ink);
+      --display: "Lilita One", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color-scheme: light;
+    }
     * { box-sizing: border-box; }
-    body { font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; }
-    .btn-active  { background-color: #2563eb !important; color: #fff !important; }
-    .btn-active:hover { background-color: #1d4ed8 !important; }
-    .chip {
-      display: inline-flex; align-items: center;
-      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
-      background: #1e293b; color: #94a3b8; cursor: pointer; transition: all .15s;
-      border: 1px solid #334155; user-select: none;
-    }
-    .chip:hover  { background: #293548; color: #e2e8f0; }
-    .chip.active { background: #1e40af; color: #dbeafe; border-color: #3b82f6; }
-    #chart-wrap { position: relative; }
-    #loading-overlay {
-      position: absolute; inset: 0; display: flex; align-items: center;
-      justify-content: center; background: rgba(3,7,18,.7); z-index: 10;
-      border-radius: 12px;
-    }
-    .spinner {
-      width: 36px; height: 36px; border: 3px solid #334155;
-      border-top-color: #3b82f6; border-radius: 50%;
-      animation: spin .7s linear infinite;
-    }
+    body { display: flex; flex-direction: column; min-height: 100vh; margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; color: inherit; }
+    h1, p { margin: 0; }
+    :focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+
+    .topbar { position: sticky; top: 0; z-index: 30; background: var(--coin); border-bottom: 3px solid var(--ink); }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+    .topbar .wrap { display: flex; align-items: center; gap: 10px; min-height: 60px; padding-top: 6px; padding-bottom: 6px; }
+    .brand { display: flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--display); font-size: 18px; font-weight: 900; line-height: 1.25; text-decoration: none; }
+    .brand img { flex: none; width: 40px; height: 40px; object-fit: contain; }
+    .tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .pill { display: inline-flex; align-items: center; min-height: 36px; padding: 2px 12px; background: #fff; border: 2px solid var(--ink); border-radius: 99px; font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    a.pill, button.pill { color: var(--ink); text-decoration: none; cursor: pointer; }
+    a.pill:hover, button.pill:hover { background: var(--sky); }
+
+    main.wrap { flex: 1; width: 100%; padding-top: 28px; padding-bottom: 48px; }
+    h1 { display: inline-block; margin-bottom: 6px; font-family: var(--display); font-size: 36px; font-weight: 900; line-height: 1.3; background: linear-gradient(transparent 68%, var(--coin) 68%, var(--coin) 92%, transparent 92%); }
+    .lead { font-size: 17px; }
+    .state { display: flex; flex-wrap: wrap; gap: 0 14px; margin-bottom: 20px; color: var(--muted); font-size: 14px; }
+
+    .row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+    .row > b { flex: none; width: 64px; padding-top: 6px; font-size: 15px; }
+    .row > div { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { min-height: 38px; padding: 4px 14px; background: #fff; border: 2px solid var(--ink); border-radius: 99px; font-size: 15px; font-weight: 700; line-height: 1.4; cursor: pointer; user-select: none; }
+    .chip:hover { background: var(--sky); }
+    .chip.active { background: var(--coin); box-shadow: 2px 2px 0 var(--ink); }
+
+    #shrink-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin: 20px 0; }
+    .shrink { padding: 8px 10px; background: #fff; border: var(--edge); border-radius: 14px; box-shadow: var(--pop); text-align: center; }
+    .shrink span { display: block; font-size: 13px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+    .shrink b { display: block; font-family: var(--display); font-size: 25px; font-weight: 400; line-height: 1.25; }
+    .shrink.wed b { color: var(--up); } .shrink.fri b { color: var(--down); }
+    .shrink.rise { background: var(--coin); } .shrink.rise b { color: var(--ink); }
+    .shrink span:last-child { color: var(--muted); } .shrink.rise span:last-child { color: var(--ink); }
+
+    #chart-wrap { position: relative; overflow: hidden; background: #fff; border: var(--edge); border-radius: 16px; box-shadow: var(--pop); }
+    #chart { width: 100%; height: 580px; }
+    #loading-overlay { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(255,252,245,.75); }
+    .spinner { width: 40px; height: 40px; border: 5px solid var(--line); border-top-color: var(--indigo); border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .legend-line { display: inline-block; height: 2px; width: 22px; vertical-align: middle; margin-right: 4px; }
-    .legend-dashed { background: none !important; border-top-width: 2px; border-top-style: dashed; }
-    .legend-dotted { background: none !important; border-top-width: 2px; border-top-style: dotted; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 20px; font-size: 14px; font-weight: 700; }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .legend i { width: 28px; border-top: 3px solid; }
+    .legend .dash { border-top-style: dashed; } .legend .dots { border-top-style: dotted; }
+    .hint { margin-top: 10px; color: var(--muted); font-size: 14px; }
+
+    .foot { padding: 28px 20px calc(28px + env(safe-area-inset-bottom, 0px)); background: var(--indigo-deep); border-top: 3px solid var(--ink); }
+    .foot div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; }
+    .foot a { color: var(--coin); font-size: 15px; font-weight: 700; }
+    .foot a:hover { color: #fff; }
+    @media (max-width: 760px) {
+      .wrap { padding: 0 14px; }
+      .topbar .wrap { gap: 6px; }
+      .brand { font-size: 16px; } .brand img { width: 34px; height: 34px; }
+      .tools { gap: 6px; } .pill { padding: 2px 9px; font-size: 13px; }
+      main.wrap { padding-top: 20px; padding-bottom: 36px; }
+      h1 { font-size: 29px; } .lead { font-size: 16px; }
+      .row { flex-direction: column; gap: 4px; } .row > b { padding: 0; }
+      .chip { padding: 4px 11px; font-size: 14px; }
+      #shrink-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .shrink { padding: 8px 4px; } .shrink span { font-size: 12px; } .shrink b { font-size: 22px; }
+      #chart { height: 460px; }
+    }
+    @media (max-width: 480px) { .brand span { display: none; } }
   </style>
 </head>
-<body class="bg-gray-950 text-gray-100 min-h-screen">
-<div class="max-w-screen-xl mx-auto px-4 py-5">
-
-  <!-- ── Header ─────────────────────────────────────────── -->
-  <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight">歷史時間價值比對</h1>
-      <p class="text-gray-400 text-sm mt-0.5">週三／週五 即時與歷史時間價值疊圖分析</p>
-    </div>
-    <div class="flex items-center gap-3 mt-1">
-      <span id="status" class="text-xs text-gray-400">--</span>
-      <span id="last-update" class="text-xs text-gray-600"></span>
-      <span id="countdown" class="text-xs text-gray-600"></span>
-      <button onclick="manualRefresh()"
-        class="px-3 py-1.5 rounded bg-gray-700 hover:bg-gray-600 text-sm text-white transition">
-        ↻ 重新整理
-      </button>
-    </div>
+<body>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="https://www.joption.com.tw/" aria-label="回官網"><img src="https://www.joption.com.tw/images/site/logo.png" alt="" width="40" height="40"><span>JOPTION 量化交易程式</span></a>
+  <div class="tools">
+    <span id="countdown" class="pill">2:00 後更新</span>
+    <a class="pill" href="https://www.joption.com.tw/">回官網</a>
+    <button type="button" class="pill" onclick="manualRefresh()">重新整理</button>
   </div>
+</div></header>
 
-  <!-- ── Filters ─────────────────────────────────────────── -->
-  <div class="space-y-2 mb-4">
-    <!-- Series: 週三/週五 -->
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="text-xs text-gray-500 w-16 shrink-0">資料序列</span>
-      <button id="s-all" onclick="setSession('all')" class="chip active">全部</button>
-      <button id="s-wed" onclick="setSession('wed')" class="chip">週三盤</button>
-      <button id="s-fri" onclick="setSession('fri')" class="chip">週五盤</button>
-    </div>
-    <!-- 10-盤 selector (dynamically populated) -->
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="text-xs text-gray-500 w-16 shrink-0">選　盤</span>
-      <div id="ban-wrap" class="flex flex-wrap gap-1.5"></div>
-    </div>
-  </div>
+<main class="wrap">
+  <h1>歷史時間價值比對</h1>
+  <p class="lead">把這一期和前兩期的週三、週五時間價值疊在一起看。</p>
+  <p class="state"><span id="status">--</span><span id="last-update"></span></p>
 
-  <!-- ── 縮幅統計 ───────────────────────────────────────────── -->
-  <div id="shrink-bar" class="flex flex-wrap gap-2 mb-3"></div>
+  <div class="row"><b>資料序列</b><div>
+    <button type="button" id="s-all" onclick="setSession('all')" class="chip active">全部</button>
+    <button type="button" id="s-wed" onclick="setSession('wed')" class="chip">週三盤</button>
+    <button type="button" id="s-fri" onclick="setSession('fri')" class="chip">週五盤</button>
+  </div></div>
+  <div class="row"><b>選盤</b><div id="ban-wrap"></div></div>
 
-  <!-- ── Chart ───────────────────────────────────────────── -->
-  <div id="chart-wrap" class="rounded-xl border border-gray-700/60 overflow-hidden bg-gray-900">
+  <!-- 縮幅統計 -->
+  <div id="shrink-bar"></div>
+
+  <div id="chart-wrap">
     <div id="loading-overlay"><div class="spinner"></div></div>
-    <div id="chart" style="height:580px;width:100%;"></div>
+    <div id="chart"></div>
   </div>
 
-  <!-- ── Legend ──────────────────────────────────────────── -->
-  <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-    <span class="text-xs text-gray-500 self-center">圖例：</span>
-    <!-- Wed -->
-    <span class="text-xs text-gray-300 flex items-center">
-      <span class="legend-line" style="background:#ef4444;"></span>週三TX3（即時）
-    </span>
-    <span class="text-xs text-gray-300 flex items-center">
-      <span class="legend-line legend-dashed" style="border-color:#f87171;"></span>週三TX2（前期）
-    </span>
-    <span class="text-xs text-gray-300 flex items-center">
-      <span class="legend-line legend-dotted" style="border-color:#fca5a5;"></span>週三TX1（更前期）
-    </span>
-    <!-- Fri -->
-    <span class="text-xs text-gray-300 flex items-center">
-      <span class="legend-line" style="background:#16a34a;"></span>週五TXY（即時）
-    </span>
-    <span class="text-xs text-gray-300 flex items-center">
-      <span class="legend-line legend-dashed" style="border-color:#4ade80;"></span>週五TXX（前期）
-    </span>
-    <span class="text-xs text-gray-300 flex items-center">
-      <span class="legend-line legend-dotted" style="border-color:#86efac;"></span>週五TXV（更前期）
-    </span>
-    <span class="text-xs text-gray-500 self-center ml-2">｜實線=即時 虛線=前期 點線=更前期</span>
+  <div class="legend">
+    <span><i style="color:var(--wed1)"></i>週三TX3（即時）</span>
+    <span><i class="dash" style="color:var(--wed2)"></i>週三TX2（前期）</span>
+    <span><i class="dots" style="color:var(--wed3)"></i>週三TX1（更前期）</span>
+    <span><i style="color:var(--fri1)"></i>週五TXY（即時）</span>
+    <span><i class="dash" style="color:var(--fri2)"></i>週五TXX（前期）</span>
+    <span><i class="dots" style="color:var(--fri3)"></i>週五TXV（更前期）</span>
   </div>
+  <p class="hint">資料來源：Google 試算表。異常值已自動修正。圖表可以用滾輪縮放、拖曳平移。</p>
+</main>
 
-  <p class="text-[11px] text-gray-600 mt-3 text-right">
-    資料來源：Google Sheets · 異常值已自動修正 · 可滾輪縮放／拖曳平移
-  </p>
-</div>
+<footer class="foot"><div><a href="https://www.youtube.com/@joption.suntree" rel="noopener">YouTube</a><a href="https://lihi.cc/LiHEH" rel="noopener">LINE 討論社群</a><a href="https://line.me/ti/p/MnAWXchQ7F" rel="noopener">LINE@ 歐大的官方客服</a><a href="https://lihi.cc/2G8wG" rel="noopener">Joption 平衡示範帳戶實績</a><a href="https://t.me/jnotify1688" rel="noopener">示範帳號 Telegram 通知群</a></div></footer>
 
 <script>
 /* ──────────────────────────────────────────────────────────
@@ -135,14 +153,14 @@ const COL = {
 
 // lineType: 'solid' | [dash, gap] 陣列
 const WED_SERIES = [
-  { key: 'wedC', label: '週三TX3（即時）', color: '#ef4444', lineType: 'solid',   width: 3   },
-  { key: 'wedF', label: '週三TX2（前期）', color: '#f87171', lineType: [12, 4],   width: 2   },
-  { key: 'wedG', label: '週三TX1（更前期）',color: '#fca5a5', lineType: [2, 7],    width: 1.5 },
+  { key: 'wedC', label: '週三TX3（即時）', color: '#d9321f', lineType: 'solid',   width: 3   },
+  { key: 'wedF', label: '週三TX2（前期）', color: '#e2604f', lineType: [12, 4],   width: 2   },
+  { key: 'wedG', label: '週三TX1（更前期）',color: '#c9503f', lineType: [3, 5],    width: 2.2 },
 ];
 const FRI_SERIES = [
-  { key: 'friE', label: '週五TXY（即時）', color: '#16a34a', lineType: 'solid',   width: 3   },
-  { key: 'friH', label: '週五TXX（前期）', color: '#4ade80', lineType: [12, 4],   width: 2   },
-  { key: 'friI', label: '週五TXV（更前期）',color: '#86efac', lineType: [2, 7],    width: 1.5 },
+  { key: 'friE', label: '週五TXY（即時）', color: '#0a7f4d', lineType: 'solid',   width: 3   },
+  { key: 'friH', label: '週五TXX（前期）', color: '#2f9f6e', lineType: [12, 4],   width: 2   },
+  { key: 'friI', label: '週五TXV（更前期）',color: '#2c8f63', lineType: [3, 5],    width: 2.2 },
 ];
 
 /* ──────────────────────────────────────────────────────────
@@ -276,9 +294,18 @@ function buildChartData() {
 /* ──────────────────────────────────────────────────────────
    ECharts 初始化
 ────────────────────────────────────────────────────────── */
+// 橫軸文字隔幾個放一個：照圖的寬度算，手機才不會疊在一起
+function labelInterval(n) {
+  return Math.max(0, Math.ceil(n / Math.max(3, Math.floor((chart.getWidth() - 120) / 36))) - 1);
+}
+
 function initChart() {
   chart = echarts.init(document.getElementById('chart'), null, { renderer: 'canvas' });
-  window.addEventListener('resize', () => chart.resize());
+  window.addEventListener('resize', () => {
+    chart.resize();
+    const x = chart.getOption()?.xAxis?.[0];
+    if (x) chart.setOption({ xAxis: { axisLabel: { interval: labelInterval(x.data.length) } } });
+  });
 }
 
 function renderChart() {
@@ -287,26 +314,27 @@ function renderChart() {
   const hasData = series.some(s => s.data.some(v => v !== null));
 
   const option = {
-    backgroundColor: '#0f172a',
+    backgroundColor: '#fff',
     animation: false,
 
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#1e293b',
-      borderColor: '#334155',
+      backgroundColor: '#fff',
+      borderColor: '#17142b',
+      borderWidth: 2,
       padding: [8, 12],
-      textStyle: { color: '#e2e8f0', fontSize: 12, fontFamily: 'inherit' },
-      extraCssText: 'box-shadow:0 4px 16px rgba(0,0,0,.5);border-radius:8px;',
+      textStyle: { color: '#17142b', fontSize: 12, fontFamily: 'inherit' },
+      extraCssText: 'box-shadow:3px 3px 0 #17142b;border-radius:10px;',
       formatter(params) {
         if (!params.length) return '';
-        let html = `<div style="font-weight:600;margin-bottom:6px;color:#94a3b8;font-size:11px">${params[0].name}</div>`;
+        let html = `<div style="font-weight:600;margin-bottom:6px;color:#5c5870;font-size:12px">${params[0].name}</div>`;
         params.forEach(p => {
           if (p.value === null || p.value === undefined) return;
           html += `
             <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
               <span style="display:inline-block;width:10px;height:3px;background:${p.color};border-radius:2px;"></span>
-              <span style="color:#94a3b8;font-size:11px;min-width:140px">${p.seriesName}</span>
-              <span style="font-weight:600;color:#f1f5f9;font-variant-numeric:tabular-nums">${Number(p.value).toLocaleString()}</span>
+              <span style="color:#5c5870;font-size:12px;min-width:140px">${p.seriesName}</span>
+              <span style="font-weight:600;color:#17142b;font-variant-numeric:tabular-nums">${Number(p.value).toLocaleString()}</span>
             </div>`;
         });
         return html;
@@ -327,13 +355,13 @@ function renderChart() {
       data: xLabels,
       boundaryGap: false,
       axisLabel: {
-        color: '#475569',
+        color: '#5c5870',
         fontSize: 10,
         rotate: 30,
-        interval: Math.max(0, Math.floor(xLabels.length / 40)),
+        interval: labelInterval(xLabels.length),
       },
-      axisLine:  { lineStyle: { color: '#1e293b' } },
-      axisTick:  { lineStyle: { color: '#1e293b' } },
+      axisLine:  { lineStyle: { color: '#17142b' } },
+      axisTick:  { lineStyle: { color: '#17142b' } },
       splitLine: { show: false },
     },
 
@@ -341,11 +369,11 @@ function renderChart() {
       type: 'value',
       position: 'left',
       axisLabel: {
-        color: '#475569',
+        color: '#5c5870',
         fontSize: 11,
         formatter: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v,
       },
-      splitLine: { lineStyle: { color: '#1e293b', type: 'dashed' } },
+      splitLine: { lineStyle: { color: '#e7dfd0', type: 'dashed' } },
       axisLine:  { show: false },
       axisTick:  { show: false },
     },
@@ -365,16 +393,16 @@ function renderChart() {
         xAxisIndex: 0,
         height: 22,
         bottom: 16,
-        borderColor: '#1e293b',
-        backgroundColor: '#0f172a',
-        fillerColor: 'rgba(37,99,235,.25)',
-        handleStyle: { color: '#3b82f6', borderColor: '#3b82f6' },
-        moveHandleStyle: { color: '#3b82f6' },
-        emphasis: { handleStyle: { color: '#60a5fa' } },
-        textStyle: { color: '#475569', fontSize: 10 },
+        borderColor: '#17142b',
+        backgroundColor: '#fffcf5',
+        fillerColor: 'rgba(255,198,46,.35)',
+        handleStyle: { color: '#ffc62e', borderColor: '#17142b' },
+        moveHandleStyle: { color: '#17142b' },
+        emphasis: { handleStyle: { color: '#cff3fb', borderColor: '#17142b' } },
+        textStyle: { color: '#5c5870', fontSize: 10 },
         dataBackground: {
-          lineStyle: { color: '#334155' },
-          areaStyle: { color: '#1e293b' },
+          lineStyle: { color: '#b4afc9' },
+          areaStyle: { color: '#e7dfd0' },
         },
       },
       // Y 軸 — 滾輪（Shift+滾輪）
@@ -391,16 +419,16 @@ function renderChart() {
         yAxisIndex: 0,
         width: 22,
         left: 8,
-        borderColor: '#1e293b',
-        backgroundColor: '#0f172a',
-        fillerColor: 'rgba(37,99,235,.25)',
-        handleStyle: { color: '#3b82f6', borderColor: '#3b82f6' },
-        moveHandleStyle: { color: '#3b82f6' },
-        emphasis: { handleStyle: { color: '#60a5fa' } },
-        textStyle: { color: '#475569', fontSize: 10 },
+        borderColor: '#17142b',
+        backgroundColor: '#fffcf5',
+        fillerColor: 'rgba(255,198,46,.35)',
+        handleStyle: { color: '#ffc62e', borderColor: '#17142b' },
+        moveHandleStyle: { color: '#17142b' },
+        emphasis: { handleStyle: { color: '#cff3fb', borderColor: '#17142b' } },
+        textStyle: { color: '#5c5870', fontSize: 10 },
         dataBackground: {
-          lineStyle: { color: '#334155' },
-          areaStyle: { color: '#1e293b' },
+          lineStyle: { color: '#b4afc9' },
+          areaStyle: { color: '#e7dfd0' },
         },
       },
     ],
@@ -532,27 +560,15 @@ function updateShrinkBar(seriesList, rows) {
 
     const { start, end, rate } = result;
     const isWed  = def.key.startsWith('wed');
-    const bgClr  = isWed ? 'rgba(239,68,68,.1)' : 'rgba(22,163,74,.1)';
-    const bdrClr = isWed ? 'rgba(239,68,68,.3)' : 'rgba(22,163,74,.3)';
-
     const sign   = rate >= 0 ? '▼' : '▲';
-    const valClr = rate >= 0 ? def.color : '#facc15';
     const pct    = Math.abs(rate).toFixed(2);
 
     const card = document.createElement('div');
-    card.style.cssText = `
-      display:inline-flex;flex-direction:column;align-items:center;
-      padding:6px 14px;border-radius:8px;min-width:110px;
-      background:${bgClr};border:1px solid ${bdrClr};
-    `;
+    card.className = `shrink ${isWed ? 'wed' : 'fri'}${rate >= 0 ? '' : ' rise'}`;
     card.innerHTML = `
-      <span style="font-size:10px;color:#94a3b8;margin-bottom:2px;white-space:nowrap">${def.label}</span>
-      <span style="font-size:18px;font-weight:700;color:${valClr};font-variant-numeric:tabular-nums">
-        ${sign} ${pct}%
-      </span>
-      <span style="font-size:10px;color:#64748b">
-        ${Math.round(start).toLocaleString()} → ${Math.round(end).toLocaleString()}
-      </span>
+      <span>${def.label}</span>
+      <b>${sign} ${pct}%</b>
+      <span>${Math.round(start).toLocaleString()} → ${Math.round(end).toLocaleString()}</span>
     `;
     bar.appendChild(card);
   });
@@ -564,7 +580,7 @@ function updateShrinkBar(seriesList, rows) {
 function setStatus(msg, ok = true) {
   const el = document.getElementById('status');
   el.textContent = msg;
-  el.style.color = ok ? '#64748b' : '#f87171';
+  el.style.color = ok ? '' : 'var(--up)';
 }
 
 function showLoading(v) {
